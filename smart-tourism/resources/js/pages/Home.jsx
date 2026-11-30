@@ -1,0 +1,205 @@
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import api from '../api/axios';
+
+const Home = () => {
+    const navigate = useNavigate();
+    const [searchQuery, setSearchQuery] = useState('');
+    const [destinations, setDestinations] = useState([]);
+    const [packages, setPackages] = useState([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchData = async () => {
+            try {
+                const [destRes, pkgRes] = await Promise.all([
+                    api.get('/destinations'),
+                    api.get('/packages')
+                ]);
+                const destData = destRes.data.data || destRes.data;
+                const pkgData = pkgRes.data.data || pkgRes.data;
+                setDestinations(Array.isArray(destData) ? destData.slice(0, 3) : []);
+                setPackages(Array.isArray(pkgData) ? pkgData.slice(0, 3) : []);
+            } catch (error) {
+                console.error('Error fetching home data', error);
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchData();
+    }, []);
+
+    const handleSearch = (e) => {
+        e.preventDefault();
+        navigate(`/destinations?search=${encodeURIComponent(searchQuery)}`);
+    };
+
+    return (
+        <div className="home-page">
+            {/* Hero Section */}
+            <header className="hero-section" style={{position: 'relative', overflow: 'hidden'}}>
+                <div className="hero-overlay" style={{backgroundColor: 'rgba(5, 11, 20, 0.7)'}}></div>
+                <div className="hero-content" style={{zIndex: 2, padding: '2rem', maxWidth: '800px', margin: '0 auto'}}>
+                    <motion.h1
+                        initial={{ opacity: 0, y: -20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.8 }}
+                        className="hero-title"
+                    >
+                        Explore The Beauty of <span className="text-teal">Bangladesh</span>
+                    </motion.h1>
+                    <motion.p
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.8, delay: 0.2 }}
+                        className="hero-subtitle"
+                        style={{fontSize: '1.2rem', color: '#e2e8f0', marginBottom: '2.5rem', textShadow: '0 2px 4px rgba(0,0,0,0.5)'}}
+                    >
+                        Discover breathtaking destinations, plan custom trips, check real-time budgets, and join groups of like-minded explorers.
+                    </motion.p>
+
+                    {/* Search Bar */}
+                    <motion.form
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ duration: 0.6, delay: 0.4 }}
+                        onSubmit={handleSearch}
+                        className="hero-search-form card-glass"
+                    >
+                        <input
+                            type="text"
+                            placeholder="Search by destination name, location or category..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="hero-search-input"
+                        />
+                        <button type="submit" className="btn btn-teal hero-search-btn">
+                            Search
+                        </button>
+                    </motion.form>
+                </div>
+            </header>
+
+            {/* Featured Destinations */}
+            <section className="section-container">
+                <div className="section-header">
+                    <div>
+                        <h2 className="section-title">Popular Destinations</h2>
+                        <p className="section-subtitle">Exquisite getaways handpicked just for you</p>
+                    </div>
+                    <Link to="/destinations" className="btn btn-glass">View All</Link>
+                </div>
+
+                {loading ? (
+                    <div className="flex-center py-10">
+                        <div className="spinner"></div>
+                    </div>
+                ) : (
+                    <div className="grid grid-3">
+                        {destinations.map((dest) => (
+                            <motion.div
+                                key={dest.id}
+                                whileHover={{ y: -8 }}
+                                className="card card-glass"
+                            >
+                                <div className="card-image-wrapper">
+                                    <img
+                                        src={dest.image || 'https://images.unsplash.com/photo-1583262648892-d0141c214d9f?auto=format&fit=crop&w=600&q=80'}
+                                        alt={dest.name}
+                                        className="card-image"
+                                    />
+                                    <span className="card-badge bg-teal">{dest.category}</span>
+                                </div>
+                                <div className="card-body">
+                                    <div className="flex justify-between items-center mb-2">
+                                        <h3 className="card-title">{dest.name}</h3>
+                                        <div className="rating-star">★ {Number(dest.average_rating || 5).toFixed(1)}</div>
+                                    </div>
+                                    <p className="card-text text-muted mb-4">{dest.location}</p>
+                                    <p className="card-desc mb-4">{dest.description.substring(0, 100)}...</p>
+                                    <Link to={`/destinations/${dest.id}`} className="btn btn-teal w-full text-center">
+                                        Explore Details
+                                    </Link>
+                                </div>
+                            </motion.div>
+                        ))}
+                    </div>
+                )}
+            </section>
+
+            {/* Features Spotlight */}
+            <section className="bg-navy-darker py-16">
+                <div className="section-container">
+                    <h2 className="section-title text-center mb-12">Smart Travel System Features</h2>
+                    <div className="grid grid-3 gap-8">
+                        <div className="feature-card card-glass">
+                            <div className="feature-icon text-teal">✈</div>
+                            <h3>Custom Trip Planner</h3>
+                            <p>Design your detailed day-by-day itineraries, add specific hotels, transports, and packages in one view.</p>
+                        </div>
+                        <div className="feature-card card-glass">
+                            <div className="feature-icon text-gold">💵</div>
+                            <h3>Smart Budget Calculator</h3>
+                            <p>Calculate your trip expenditures instantly, accounting for hotel rooms, transports, packages, and custom items.</p>
+                        </div>
+                        <div className="feature-card card-glass">
+                            <div className="feature-icon text-teal">👥</div>
+                            <h3>Tour Group Finder</h3>
+                            <p>Connect and travel together! Create or join active tourist groups, chat with co-travelers, and share the journey.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {/* Travel Packages */}
+            <section className="section-container">
+                <div className="section-header">
+                    <div>
+                        <h2 className="section-title">Special Travel Packages</h2>
+                        <p className="section-subtitle">Great deals with expert guides and planned schedules</p>
+                    </div>
+                    <Link to="/packages" className="btn btn-glass">View All</Link>
+                </div>
+
+                {loading ? (
+                    <div className="flex-center py-10">
+                        <div className="spinner"></div>
+                    </div>
+                ) : (
+                    <div className="grid grid-3">
+                        {packages.map((pkg) => (
+                            <motion.div
+                                key={pkg.id}
+                                whileHover={{ y: -8 }}
+                                className="card card-glass"
+                            >
+                                <div className="card-image-wrapper">
+                                    <img
+                                        src={pkg.image || 'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=600&q=80'}
+                                        alt={pkg.name}
+                                        className="card-image"
+                                    />
+                                    <span className="card-badge bg-gold">${pkg.price}</span>
+                                </div>
+                                <div className="card-body">
+                                    <h3 className="card-title mb-2">{pkg.name}</h3>
+                                    <div className="flex gap-4 text-xs text-muted mb-4">
+                                        <span>⏱ {pkg.duration_days} Days</span>
+                                        <span>👥 Max {pkg.max_capacity} people</span>
+                                    </div>
+                                    <p className="card-desc mb-4">{pkg.description.substring(0, 100)}...</p>
+                                    <Link to={`/packages`} className="btn btn-gold w-full text-center">
+                                        Book Package
+                                    </Link>
+                                </div>
+                            </motion.div>
+                        ))}
+                    </div>
+                )}
+            </section>
+        </div>
+    );
+};
+
+export default Home;
