@@ -26,7 +26,14 @@ class DashboardController extends Controller
         $totalGroups       = TourGroup::count();
         $newContacts       = Contact::where('status', 'new')->count();
 
-        $bookingsByMonth = Booking::selectRaw("DATE_FORMAT(created_at,'%Y-%m') as month, COUNT(*) as count, SUM(total_price) as revenue")
+        $driver = DB::connection()->getDriverName();
+        $monthExpr = match ($driver) {
+            'pgsql'  => "TO_CHAR(created_at, 'YYYY-MM')",
+            'sqlite' => "strftime('%Y-%m', created_at)",
+            default  => "DATE_FORMAT(created_at,'%Y-%m')",
+        };
+
+        $bookingsByMonth = Booking::selectRaw("{$monthExpr} as month, COUNT(*) as count, SUM(total_price) as revenue")
             ->groupBy('month')
             ->orderBy('month')
             ->limit(12)
