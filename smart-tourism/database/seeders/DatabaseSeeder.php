@@ -17,32 +17,43 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         // ── Users ────────────────────────────────────────────────────
-        $admin = User::create([
-            'name'    => 'Admin User',
-            'email'   => 'admin@smarttourism.com',
-            'password'=> Hash::make('password'),
-            'role'    => 'admin',
-            'phone'   => '+880-1700-000001',
-            'country' => 'Bangladesh',
-        ]);
+        $admin = User::firstOrCreate(
+            ['email' => 'admin@smarttourism.com'],
+            [
+                'name'     => 'Admin User',
+                'password' => Hash::make('password'),
+                'role'     => 'admin',
+                'phone'    => '+880-1700-000001',
+                'country'  => 'Bangladesh',
+            ]
+        );
 
-        $tourist1 = User::create([
-            'name'    => 'Rahim Uddin',
-            'email'   => 'rahim@example.com',
-            'password'=> Hash::make('password'),
-            'role'    => 'tourist',
-            'phone'   => '+880-1711-111111',
-            'country' => 'Bangladesh',
-        ]);
+        $tourist1 = User::firstOrCreate(
+            ['email' => 'rahim@example.com'],
+            [
+                'name'     => 'Rahim Uddin',
+                'password' => Hash::make('password'),
+                'role'     => 'tourist',
+                'phone'    => '+880-1711-111111',
+                'country'  => 'Bangladesh',
+            ]
+        );
 
-        $tourist2 = User::create([
-            'name'    => 'Nusrat Jahan',
-            'email'   => 'nusrat@example.com',
-            'password'=> Hash::make('password'),
-            'role'    => 'tourist',
-            'phone'   => '+880-1722-222222',
-            'country' => 'Bangladesh',
-        ]);
+        $tourist2 = User::firstOrCreate(
+            ['email' => 'nusrat@example.com'],
+            [
+                'name'     => 'Nusrat Jahan',
+                'password' => Hash::make('password'),
+                'role'     => 'tourist',
+                'phone'    => '+880-1722-222222',
+                'country'  => 'Bangladesh',
+            ]
+        );
+
+        if (Destination::count() > 0) {
+            $this->call(MoreDestinationsAndPackagesSeeder::class);
+            return;
+        }
 
         // ── Destinations ─────────────────────────────────────────────
         $coxsBazar = Destination::create([

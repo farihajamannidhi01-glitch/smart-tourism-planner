@@ -33,8 +33,8 @@ if [ -n "${DATABASE_URL_UNPOOLED:-}" ] || [ -n "${DATABASE_URL:-}" ] || [ -n "${
             Illuminate\Support\Facades\Artisan::call("migrate", ["--force" => true]);
             echo Illuminate\Support\Facades\Artisan::output();
 
-            $userCount = (int) App\Models\User::count();
-            if ($userCount === 0) {
+            $destCount = (int) App\Models\Destination::count();
+            if ($destCount === 0) {
                 Illuminate\Support\Facades\Artisan::call("db:seed", ["--force" => true]);
                 echo Illuminate\Support\Facades\Artisan::output();
             }
