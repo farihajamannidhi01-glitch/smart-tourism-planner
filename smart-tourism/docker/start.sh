@@ -12,19 +12,38 @@ php artisan config:clear || true
 php artisan route:cache || true
 php artisan view:cache || true
 
-# Run migrations and one-time initial seed when database connection is configured
-if [ -n "${DATABASE_URL:-}" ] || [ -n "${DB_HOST:-}" ]; then
-    php artisan migrate --force || echo "Warning: migration skipped or failed"
-    USER_COUNT=$(php -r '
+# Run migrations and one-time initial seed under a DB advisory lock using the unpooled URL when available
+if [ -n "${DATABASE_URL_UNPOOLED:-}" ] || [ -n "${DATABASE_URL:-}" ] || [ -n "${DB_HOST:-}" ]; then
+    MIGRATE_DB_URL="${DATABASE_URL_UNPOOLED:-${DATABASE_URL:-}}"
+    DATABASE_URL="$MIGRATE_DB_URL" php -r '
         require "vendor/autoload.php";
         $app = require_once "bootstrap/app.php";
         $kernel = $app->make(Illuminate\Contracts\Console\Kernel::class);
         $kernel->bootstrap();
-        try { echo App\Models\User::count(); } catch (Throwable $e) { echo "error"; }
-    ' 2>/dev/null || echo "error")
-    if [ "$USER_COUNT" = "0" ]; then
-        php artisan db:seed --force || echo "Warning: db:seed failed"
-    fi
+
+        $pdo = Illuminate\Support\Facades\DB::connection()->getPdo();
+        $driver = Illuminate\Support\Facades\DB::connection()->getDriverName();
+        $locked = false;
+        if ($driver === "pgsql") {
+            $pdo->exec("SELECT pg_advisory_lock(74291042)");
+            $locked = true;
+        }
+
+        try {
+            Illuminate\Support\Facades\Artisan::call("migrate", ["--force" => true]);
+            echo Illuminate\Support\Facades\Artisan::output();
+
+            $userCount = (int) App\Models\User::count();
+            if ($userCount === 0) {
+                Illuminate\Support\Facades\Artisan::call("db:seed", ["--force" => true]);
+                echo Illuminate\Support\Facades\Artisan::output();
+            }
+        } finally {
+            if ($locked) {
+                $pdo->exec("SELECT pg_advisory_unlock(74291042)");
+            }
+        }
+    ' || echo "Warning: startup migration/seed failed"
 fi
 
 exec apache2-foreground
