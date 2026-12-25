@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useId } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import api from '../../api/axios';
 import { toast } from 'react-toastify';
 import { useAuth } from '../../contexts/AuthContext';
+import DestinationFormModal from '../../components/DestinationFormModal';
+import { DESTINATION_CATEGORIES, BUDGET_TIERS } from '../../constants/filters';
 
 const DestinationList = () => {
     const { user } = useAuth();
@@ -18,20 +20,16 @@ const DestinationList = () => {
     });
 
     const [wishlistIds, setWishlistIds] = useState([]);
+    const [showAddModal, setShowAddModal] = useState(false);
+    const filterBaseId = useId();
 
-    const categories = [
-        { label: 'Beach', value: 'beach' },
-        { label: 'Mountain & Hill', value: 'mountain' },
-        { label: 'Wildlife & Mangroves', value: 'wildlife' },
-        { label: 'Cultural & Tea', value: 'cultural' },
-        { label: 'Historical', value: 'historical' }
-    ];
-    const priceRanges = ['Budget', 'Moderate', 'Luxury'];
+    const categories = DESTINATION_CATEGORIES;
+    const priceRanges = BUDGET_TIERS;
 
     const fetchDestinations = async () => {
         setLoading(true);
         try {
-            const params = {};
+            const params = { per_page: 100 };
             if (filters.search) params.q = filters.search;
             if (filters.category) params.category = filters.category;
             if (filters.price_range) params.price_range = filters.price_range;
@@ -99,15 +97,27 @@ const DestinationList = () => {
             <header className="page-header text-center mb-10">
                 <h1 className="hero-title text-center">Breathtaking Destinations</h1>
                 <p className="section-subtitle text-center">Explore Bangladesh's most premium cities, hills, and islands</p>
+                {user?.role === 'admin' && (
+                    <div style={{ marginTop: '1rem' }}>
+                        <button
+                            type="button"
+                            className="btn btn-teal"
+                            onClick={() => setShowAddModal(true)}
+                        >
+                            + Add Destination
+                        </button>
+                    </div>
+                )}
             </header>
 
             {/* Filters Bar */}
-            <div className="filters-bar card-glass p-6 mb-10">
+            <search className="filters-bar card-glass p-6 mb-10" style={{ display: 'block' }}>
                 <div className="grid grid-3 gap-6">
                     <div className="form-group mb-0">
-                        <label>Search Name / Location</label>
+                        <label htmlFor={`${filterBaseId}-search`} className="form-label">Search Name / Location</label>
                         <input
-                            type="text"
+                            id={`${filterBaseId}-search`}
+                            type="search"
                             name="search"
                             className="form-control"
                             placeholder="e.g. Cox's Bazar..."
@@ -117,8 +127,9 @@ const DestinationList = () => {
                     </div>
 
                     <div className="form-group mb-0">
-                        <label>Category</label>
+                        <label htmlFor={`${filterBaseId}-category`} className="form-label">Category</label>
                         <select
+                            id={`${filterBaseId}-category`}
                             name="category"
                             className="form-control"
                             value={filters.category}
@@ -132,8 +143,9 @@ const DestinationList = () => {
                     </div>
 
                     <div className="form-group mb-0">
-                        <label>Budget Range</label>
+                        <label htmlFor={`${filterBaseId}-budget`} className="form-label">Budget Range</label>
                         <select
+                            id={`${filterBaseId}-budget`}
                             name="price_range"
                             className="form-control"
                             value={filters.price_range}
@@ -141,12 +153,12 @@ const DestinationList = () => {
                         >
                             <option value="">All Budgets</option>
                             {priceRanges.map(pr => (
-                                <option key={pr} value={pr}>{pr}</option>
+                                <option key={pr.value} value={pr.value}>{pr.label}</option>
                             ))}
                         </select>
                     </div>
                 </div>
-            </div>
+            </search>
 
             {/* Destination Grid */}
             {loading ? (
@@ -190,7 +202,11 @@ const DestinationList = () => {
                                     </div>
                                     <p className="card-text text-muted mb-3">{dest.location}</p>
                                     <div className="flex justify-between items-center mb-4">
-                                        <span className="text-gold font-semibold">{dest.price_range} Budget</span>
+                                        <span className="text-gold font-semibold">
+                                            {(dest.min_price || dest.max_price)
+                                                ? `৳${Number(dest.min_price || 0).toLocaleString()} – ৳${Number(dest.max_price || 0).toLocaleString()}`
+                                                : `${dest.price_range || 'Flexible'} Budget`}
+                                        </span>
                                     </div>
                                     <p className="card-desc mb-4">{dest.description.substring(0, 120)}...</p>
                                     <Link to={`/destinations/${dest.id}`} className="btn btn-teal w-full text-center">
@@ -202,6 +218,12 @@ const DestinationList = () => {
                     })}
                 </div>
             )}
+
+            <DestinationFormModal
+                isOpen={showAddModal}
+                onClose={() => setShowAddModal(false)}
+                onSaved={() => fetchDestinations()}
+            />
         </div>
     );
 };

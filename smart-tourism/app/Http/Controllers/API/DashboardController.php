@@ -84,7 +84,7 @@ class DashboardController extends Controller
         $upcomingTrips   = Trip::with('destination')
             ->where('user_id', $user->id)
             ->where('status', 'planned')
-            ->where('start_date', '>=', now())
+            ->where('start_date', '>=', now()->toDateString())
             ->orderBy('start_date')
             ->limit(5)->get();
 

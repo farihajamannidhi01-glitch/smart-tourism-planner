@@ -49,6 +49,19 @@ const PrivateRoute = ({ children, adminOnly = false }) => {
     return children;
 };
 
+const DashboardRedirect = () => {
+    const { user, loading } = useAuth();
+    if (loading) {
+        return (
+            <div className="spinner-container">
+                <div className="spinner"></div>
+            </div>
+        );
+    }
+    if (!user) return <Navigate to="/login" replace />;
+    return <Navigate to={user.role === 'admin' ? '/admin/dashboard' : '/tourist/dashboard'} replace />;
+};
+
 const AppRoutes = () => {
     return (
         <div className="app-layout">
@@ -67,6 +80,7 @@ const AppRoutes = () => {
                     <Route path="/contact" element={<Contact />} />
 
                     {/* Authenticated Routes */}
+                    <Route path="/dashboard" element={<DashboardRedirect />} />
                     <Route path="/trip-planner" element={
                         <PrivateRoute>
                             <TripPlanner />

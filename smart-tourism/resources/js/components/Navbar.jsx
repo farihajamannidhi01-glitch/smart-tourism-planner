@@ -15,7 +15,12 @@ const Navbar = () => {
         navigate('/login');
     };
 
-    const isActive = (path) => location.pathname === path;
+    const isActive = (path) => {
+        if (path === '/dashboard') {
+            return ['/dashboard', '/tourist/dashboard', '/admin/dashboard'].includes(location.pathname);
+        }
+        return location.pathname === path;
+    };
 
     const navLinks = [
         { name: 'Home', path: '/' },
@@ -26,6 +31,7 @@ const Navbar = () => {
         { name: 'Tour Groups', path: '/tour-groups' },
         { name: '✨ AI Planner', path: '/ai-planner' },
         { name: 'Trip Planner', path: '/trip-planner' },
+        { name: 'Dashboard', path: '/dashboard' },
         { name: 'Contact', path: '/contact' },
     ];
 

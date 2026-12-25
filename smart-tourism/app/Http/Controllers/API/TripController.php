@@ -47,6 +47,8 @@ class TripController extends Controller
         $trip = Trip::where('user_id', $request->user()->id)->findOrFail($id);
         $validated = $request->validate([
             'title'           => 'sometimes|string|max:255',
+            'destination_id'  => 'sometimes|exists:destinations,id',
+            'package_id'      => 'nullable|exists:travel_packages,id',
             'start_date'      => 'sometimes|date',
             'end_date'        => 'sometimes|date',
             'total_budget'    => 'sometimes|numeric|min:0',
@@ -55,6 +57,16 @@ class TripController extends Controller
             'status'          => 'sometimes|in:planned,ongoing,completed,cancelled',
             'notes'           => 'nullable|string',
         ]);
+
+        $effectiveStart = $validated['start_date'] ?? $trip->start_date?->format('Y-m-d');
+        $effectiveEnd   = $validated['end_date'] ?? $trip->end_date?->format('Y-m-d');
+        if ($effectiveStart && $effectiveEnd && $effectiveEnd <= $effectiveStart) {
+            return response()->json([
+                'message' => 'End date must be after the start date.',
+                'errors'  => ['end_date' => ['End date must be after the start date.']],
+            ], 422);
+        }
+
         $trip->update($validated);
         return response()->json($trip->load(['destination', 'package']));
     }

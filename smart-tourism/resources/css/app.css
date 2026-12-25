@@ -665,3 +665,513 @@ select.form-control option { background: var(--navy-2); }
   .filters-bar .grid-3 { grid-template-columns: 1fr; }
 }
 
+/* ── Native Modal Dialogs & Responsive Tables ───────────────────── */
+dialog.app-dialog {
+  margin: auto;
+  padding: 0;
+  width: min(680px, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  background: var(--navy-2);
+  color: var(--white);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+  overflow: auto;
+}
+
+dialog.app-dialog--sm {
+  width: min(440px, calc(100vw - 2rem));
+}
+
+dialog.app-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.app-dialog::backdrop {
+  background: rgba(6, 10, 22, 0.75);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.app-dialog__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.app-dialog__title {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--white);
+  margin: 0;
+}
+
+.app-dialog__close {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--gray-300);
+  font-size: 1.15rem;
+  cursor: pointer;
+}
+
+.app-dialog__close:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--white);
+}
+
+.app-dialog__body {
+  padding: 1.5rem;
+}
+
+.app-dialog__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+@media (max-width: 600px) {
+  .app-dialog__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.app-dialog__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.form-control {
+  min-height: 48px;
+  font-size: max(1rem, 1em);
+}
+
+.form-control:focus-visible,
+.app-dialog__close:focus-visible,
+.table-wrapper:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.form-control:user-invalid,
+.form-control[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.checkbox-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--gray-300);
+  font-size: 0.95rem;
+}
+
+.checkbox-inline input[type="checkbox"] {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--teal);
+  cursor: pointer;
+}
+
+.table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  max-block-size: min(520px, 75vh);
+  container-type: inline-size;
+}
+
+.responsive-admin-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.responsive-admin-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background: #10192d;
+}
+
+.responsive-admin-table th,
+.responsive-admin-table td {
+  padding: 0.85rem 1rem;
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  vertical-align: middle;
+}
+
+.responsive-admin-table thead th {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #94A3B8;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.responsive-admin-table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: #0f172a;
+  font-weight: 600;
+  color: var(--white);
+}
+
+@container (width < 600px) {
+  .responsive-admin-table,
+  .responsive-admin-table thead,
+  .responsive-admin-table tbody,
+  .responsive-admin-table tr,
+  .responsive-admin-table th,
+  .responsive-admin-table td {
+    display: block;
+  }
+
+  .responsive-admin-table thead {
+    display: none;
+  }
+
+  .responsive-admin-table tr {
+    margin-block-end: 1rem;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.02);
+  }
+
+  .responsive-admin-table tbody th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    background: #16223b;
+  }
+
+  .responsive-admin-table td::before {
+    content: attr(data-label) ": ";
+    font-weight: 600;
+    color: #94A3B8;
+  }
+}
+
+/* ── Smart Trip Planner (Grid, Flexbox, Form, Card & Button Styles) ── */
+.trip-planner-page {
+  padding-block: 2.5rem 4rem;
+}
+
+.trip-planner-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.75rem;
+  margin-block-end: 2.5rem;
+}
+
+.trip-planner-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 1rem;
+  border-radius: 999px;
+  background: rgba(20, 184, 166, 0.14);
+  border: 1px solid rgba(20, 184, 166, 0.35);
+  color: var(--teal-light);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.trip-planner-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(300px, 1fr);
+  gap: 2rem;
+  align-items: start;
+}
+
+.trip-form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.trip-card {
+  background: linear-gradient(160deg, rgba(22, 32, 56, 0.92), rgba(15, 23, 41, 0.96));
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: var(--radius-lg);
+  padding: 2rem;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.42);
+  transition: var(--transition);
+}
+
+.trip-card:hover {
+  border-color: rgba(20, 184, 166, 0.28);
+}
+
+.trip-card--sticky {
+  position: sticky;
+  inset-block-start: 5.5rem;
+}
+
+.trip-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-end: 1.5rem;
+  padding-block-end: 1rem;
+  border-block-end: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.trip-card-title {
+  font-size: 1.35rem;
+  color: var(--teal-light);
+  margin: 0;
+}
+
+.trip-card-title--gold {
+  color: var(--gold-light);
+}
+
+.trip-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.trip-form-grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.trip-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-block-end: 1.25rem;
+}
+
+.trip-field:last-child {
+  margin-block-end: 0;
+}
+
+.trip-field .form-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-block-end: 0;
+}
+
+.trip-required {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.trip-textarea {
+  resize: vertical;
+  min-height: 108px;
+  line-height: 1.55;
+}
+
+.form-hint {
+  font-size: 0.8rem;
+  color: var(--gray-400);
+}
+
+.trip-field .form-control:is(:user-invalid, [aria-invalid="true"]) {
+  border-color: var(--danger);
+  background: rgba(239, 68, 68, 0.08);
+}
+
+.trip-field .form-control:user-valid {
+  border-color: rgba(34, 197, 94, 0.55);
+}
+
+.trip-summary-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin-block-end: 1.5rem;
+}
+
+.trip-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.92rem;
+}
+
+.trip-divider {
+  border: 0;
+  border-block-start: 1px solid rgba(255, 255, 255, 0.1);
+  margin: 0.25rem 0;
+}
+
+.trip-total-cost {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--teal-light);
+}
+
+.trip-total-cost--over {
+  color: var(--danger);
+}
+
+.budget-warning-alert,
+.budget-success-alert,
+.trip-notification {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  margin-block-end: 1.25rem;
+}
+
+.budget-warning-alert,
+.trip-notification--error {
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #FCA5A5;
+}
+
+.budget-success-alert,
+.trip-notification--success {
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(34, 197, 94, 0.4);
+  color: #86EFAC;
+}
+
+.trip-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.trip-submit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 50px;
+  padding: 0.85rem 1.5rem;
+  font-size: 1rem;
+  font-weight: 700;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.trip-submit-btn:focus-visible {
+  outline: 2px solid var(--teal-light);
+  outline-offset: 3px;
+}
+
+@media (max-width: 960px) {
+  .trip-planner-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .trip-card--sticky {
+    position: static;
+  }
+}
+
+@media (max-width: 640px) {
+  .trip-card {
+    padding: 1.35rem;
+  }
+
+  .trip-form-grid,
+  .trip-form-grid--3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── Tourist Dashboard Tabs & Trip CRUD Styles ──────────────────── */
+.dashboard-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  border-radius: var(--radius-lg);
+}
+
+.tabs-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.6rem 1.15rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--gray-300);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.tab-btn:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--white);
+}
+
+.tab-btn.active {
+  background: linear-gradient(135deg, var(--teal), var(--teal-dark));
+  color: var(--white);
+  box-shadow: 0 4px 18px rgba(20, 184, 166, 0.35);
+}
+
+.dashboard-list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block-end: 0.85rem;
+  border-block-end: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.dashboard-list-row:last-child {
+  border-block-end: none;
+  padding-block-end: 0;
+}
+
+.trip-crud-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+

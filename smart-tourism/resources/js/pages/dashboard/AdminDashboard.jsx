@@ -1,9 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useId } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import api from '../../api/axios';
 import { toast } from 'react-toastify';
 import { motion } from 'framer-motion';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import AdminReports from './AdminReports';
+import DestinationFormModal from '../../components/DestinationFormModal';
+import DestinationDetailsModal from '../../components/DestinationDetailsModal';
+import AdminResourceCrud from '../../components/AdminResourceCrud';
 
 const StatCard = ({ icon, label, value, color }) => (
     <div style={{
@@ -35,21 +39,35 @@ const StatCard = ({ icon, label, value, color }) => (
 );
 
 const AdminDashboard = () => {
+    const [searchParams] = useSearchParams();
     const [stats, setStats] = useState(null);
     const [contacts, setContacts] = useState([]);
+    const [destinations, setDestinations] = useState([]);
     const [loading, setLoading] = useState(true);
     const [replyingId, setReplyingId] = useState(null);
     const [replyText, setReplyText] = useState('');
-    const [activeSection, setActiveSection] = useState('overview');
+    const [activeSection, setActiveSection] = useState(searchParams.get('section') || 'overview');
+    const [destModalOpen, setDestModalOpen] = useState(false);
+    const [editingDestination, setEditingDestination] = useState(null);
+    const [viewingDestination, setViewingDestination] = useState(null);
+    const [destSearch, setDestSearch] = useState('');
+    const [deletingDestination, setDeletingDestination] = useState(null);
+    const [isDeleting, setIsDeleting] = useState(false);
+    const deleteDialogRef = useRef(null);
+    const deleteTitleId = useId();
+    const destTableCaptionId = useId();
+    const destSearchId = useId();
 
     const fetchAdminData = async () => {
         try {
-            const [statsRes, contactsRes] = await Promise.all([
+            const [statsRes, contactsRes, destRes] = await Promise.all([
                 api.get('/admin/stats'),
-                api.get('/admin/contacts')
+                api.get('/admin/contacts'),
+                api.get('/destinations', { params: { per_page: 100, with_details: 1 } }),
             ]);
             setStats(statsRes.data);
             setContacts(contactsRes.data.data || []);
+            setDestinations(destRes.data.data || destRes.data || []);
         } catch (error) {
             console.error('Error fetching admin data', error);
             toast.error('Failed to load administrative reports');
@@ -59,6 +77,31 @@ const AdminDashboard = () => {
     };
 
     useEffect(() => { fetchAdminData(); }, []);
+
+    useEffect(() => {
+        const dialog = deleteDialogRef.current;
+        if (!dialog) return;
+        if (deletingDestination && !dialog.open) {
+            dialog.showModal();
+        } else if (!deletingDestination && dialog.open) {
+            dialog.close();
+        }
+    }, [deletingDestination]);
+
+    const handleConfirmDeleteDestination = async () => {
+        if (!deletingDestination) return;
+        setIsDeleting(true);
+        try {
+            await api.delete(`/admin/destinations/${deletingDestination.id}`);
+            toast.success('Destination deleted');
+            setDeletingDestination(null);
+            fetchAdminData();
+        } catch (error) {
+            toast.error('Failed to delete destination');
+        } finally {
+            setIsDeleting(false);
+        }
+    };
 
     const handleUpdateBookingStatus = async (id, status) => {
         try {
@@ -92,6 +135,11 @@ const AdminDashboard = () => {
 
     const sidebarItems = [
         { id: 'overview', icon: '📊', label: 'Dashboard Overview' },
+        { id: 'destinations', icon: '🏝️', label: 'Manage Destinations' },
+        { id: 'packages', icon: '📦', label: 'Manage Packages' },
+        { id: 'hotels', icon: '🏨', label: 'Manage Hotels' },
+        { id: 'transports', icon: '🚌', label: 'Manage Transports' },
+        { id: 'shops', icon: '🛍️', label: 'Manage Local Shops' },
         { id: 'bookings', icon: '🎫', label: 'Manage Bookings' },
         { id: 'queries', icon: '💬', label: 'Customer Queries' },
         { id: 'reports', icon: '📈', label: 'Data Reports' },
@@ -222,6 +270,8 @@ const AdminDashboard = () => {
                 {/* ── Stats Cards ── */}
                 {stats && (
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '1.25rem', marginBottom: '2rem' }}>
+                        <StatCard icon="🏝️" label="Destinations" value={stats.totalDestinations} color="#14B8A6" />
+                        <StatCard icon="📦" label="Travel Packages" value={stats.totalPackages} color="#38BDF8" />
                         <StatCard icon="👥" label="Total Customers" value={stats.totalUsers} color="#14B8A6" />
                         <StatCard icon="🎫" label="Active Bookings" value={stats.totalBookings} color="#F59E0B" />
                         <StatCard icon="💰" label="Total Revenue" value={`$${stats.totalRevenue}`} color="#22C55E" />
@@ -270,6 +320,189 @@ const AdminDashboard = () => {
                             </ResponsiveContainer>
                         </div>
                     </div>
+                )}
+
+                {/* ── Destinations Management ── */}
+                {(activeSection === 'overview' || activeSection === 'destinations') && (() => {
+                    const normalizedQuery = destSearch.trim().toLowerCase().replace(/['\s]+/g, '');
+                    const filteredDestinations = destinations.filter((dest) => {
+                        if (!normalizedQuery) return true;
+                        const haystack = `${dest.name} ${dest.location} ${dest.country} ${dest.category}`
+                            .toLowerCase()
+                            .replace(/['\s]+/g, '');
+                        return haystack.includes(normalizedQuery);
+                    });
+
+                    return (
+                        <div style={{
+                            background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.10)',
+                            borderRadius: '16px', padding: '1.5rem', marginBottom: '2rem',
+                        }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', marginBottom: '1.25rem' }}>
+                                <h3 id={destTableCaptionId} style={{ color: '#14B8A6', fontWeight: '700', fontSize: '1rem', margin: 0 }}>
+                                    🏝️ All Destinations &amp; Details ({filteredDestinations.length})
+                                </h3>
+                                <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                                    <search>
+                                        <label htmlFor={destSearchId} style={{ position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clipPath: 'inset(50%)' }}>
+                                            Filter destinations
+                                        </label>
+                                        <input
+                                            id={destSearchId}
+                                            type="search"
+                                            className="form-control"
+                                            placeholder="Filter destinations..."
+                                            value={destSearch}
+                                            onChange={(e) => setDestSearch(e.target.value)}
+                                            style={{ minHeight: '40px', padding: '0.45rem 0.85rem', width: '220px' }}
+                                        />
+                                    </search>
+                                    <button
+                                        type="button"
+                                        className="btn btn-teal btn-sm"
+                                        onClick={() => {
+                                            setEditingDestination(null);
+                                            setDestModalOpen(true);
+                                        }}
+                                    >
+                                        + Add Destination
+                                    </button>
+                                </div>
+                            </div>
+
+                            {filteredDestinations.length > 0 ? (
+                                <div
+                                    tabIndex={0}
+                                    role="region"
+                                    aria-labelledby={destTableCaptionId}
+                                    className="table-wrapper"
+                                >
+                                    <table className="responsive-admin-table">
+                                        <caption style={{ position: 'absolute', width: '1px', height: '1px', overflow: 'hidden', clipPath: 'inset(50%)' }}>
+                                            All destinations with packages, hotels, transports, and details
+                                        </caption>
+                                        <thead>
+                                            <tr>
+                                                <th>Destination</th>
+                                                <th>Location</th>
+                                                <th>Category</th>
+                                                <th>Budget (BDT)</th>
+                                                <th>Linked Resources</th>
+                                                <th>Featured</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {filteredDestinations.map((dest) => {
+                                                const pkgCount = dest.packages_count ?? dest.packages?.length ?? 0;
+                                                const htlCount = dest.hotels_count ?? dest.hotels?.length ?? 0;
+                                                const trCount = dest.transports_count ?? dest.transports?.length ?? 0;
+                                                return (
+                                                    <tr key={dest.id}>
+                                                        <th scope="row">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setViewingDestination(dest)}
+                                                                style={{
+                                                                    background: 'none', border: 'none', padding: 0,
+                                                                    color: 'var(--white)', fontWeight: '700', cursor: 'pointer',
+                                                                    textAlign: 'left', fontSize: '0.95rem',
+                                                                }}
+                                                            >
+                                                                {dest.name}
+                                                            </button>
+                                                            <p style={{ color: '#94A3B8', fontSize: '0.78rem', fontWeight: '400', marginTop: '2px', maxWidth: '240px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                                {dest.description}
+                                                            </p>
+                                                        </th>
+                                                        <td data-label="Location" style={{ color: '#94A3B8', fontSize: '0.9rem' }}>
+                                                            {dest.location}, {dest.country}
+                                                        </td>
+                                                        <td data-label="Category">
+                                                            <span className="badge badge-teal" style={{ textTransform: 'capitalize' }}>
+                                                                {dest.category}
+                                                            </span>
+                                                        </td>
+                                                        <td data-label="Budget (BDT)" style={{ color: '#F59E0B', fontWeight: '600', whiteSpace: 'nowrap' }}>
+                                                            ৳{Number(dest.min_price || 0).toLocaleString()} – ৳{Number(dest.max_price || 0).toLocaleString()}
+                                                        </td>
+                                                        <td data-label="Linked Resources" style={{ color: '#CBD5E1', fontSize: '0.84rem', whiteSpace: 'nowrap' }}>
+                                                            {pkgCount} Pkg · {htlCount} Hotels · {trCount} Transports
+                                                        </td>
+                                                        <td data-label="Featured">
+                                                            {dest.is_featured ? (
+                                                                <span className="badge badge-gold">★ Featured</span>
+                                                            ) : (
+                                                                <span style={{ color: '#64748B', fontSize: '0.85rem' }}>Standard</span>
+                                                            )}
+                                                        </td>
+                                                        <td data-label="Actions">
+                                                            <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => setViewingDestination(dest)}
+                                                                    style={{
+                                                                        padding: '0.35rem 0.75rem', borderRadius: '8px',
+                                                                        background: 'rgba(56,189,248,0.16)', border: '1px solid rgba(56,189,248,0.35)',
+                                                                        color: '#38BDF8', fontWeight: '600', fontSize: '0.8rem', cursor: 'pointer',
+                                                                    }}
+                                                                >
+                                                                    👁️ Details
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => {
+                                                                        setEditingDestination(dest);
+                                                                        setDestModalOpen(true);
+                                                                    }}
+                                                                    style={{
+                                                                        padding: '0.35rem 0.75rem', borderRadius: '8px',
+                                                                        background: 'rgba(20,184,166,0.18)', border: '1px solid rgba(20,184,166,0.35)',
+                                                                        color: '#14B8A6', fontWeight: '600', fontSize: '0.8rem', cursor: 'pointer',
+                                                                    }}
+                                                                >
+                                                                    ✎ Edit
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => setDeletingDestination(dest)}
+                                                                    style={{
+                                                                        padding: '0.35rem 0.75rem', borderRadius: '8px',
+                                                                        background: 'rgba(239,68,68,0.15)', border: '1px solid rgba(239,68,68,0.3)',
+                                                                        color: '#EF4444', fontWeight: '600', fontSize: '0.8rem', cursor: 'pointer',
+                                                                    }}
+                                                                >
+                                                                    🗑 Delete
+                                                                </button>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            ) : (
+                                <p style={{ textAlign: 'center', padding: '2rem', color: '#94A3B8' }}>
+                                    {destSearch ? `No destinations matching "${destSearch}".` : 'No destinations added yet. Click "+ Add Destination" to create your first one.'}
+                                </p>
+                            )}
+                        </div>
+                    );
+                })()}
+
+                {/* ── Packages, Hotels, Transports & Local Shops CRUD ── */}
+                {(activeSection === 'overview' || activeSection === 'packages') && (
+                    <AdminResourceCrud resourceKey="packages" destinations={destinations} onChanged={fetchAdminData} />
+                )}
+                {(activeSection === 'overview' || activeSection === 'hotels') && (
+                    <AdminResourceCrud resourceKey="hotels" destinations={destinations} onChanged={fetchAdminData} />
+                )}
+                {(activeSection === 'overview' || activeSection === 'transports') && (
+                    <AdminResourceCrud resourceKey="transports" destinations={destinations} onChanged={fetchAdminData} />
+                )}
+                {(activeSection === 'overview' || activeSection === 'shops') && (
+                    <AdminResourceCrud resourceKey="shops" destinations={destinations} onChanged={fetchAdminData} />
                 )}
 
                 {/* ── Bookings Table ── */}
@@ -462,6 +695,66 @@ const AdminDashboard = () => {
                 )}
 
             </main>
+
+            <DestinationFormModal
+                isOpen={destModalOpen}
+                destination={editingDestination}
+                onClose={() => {
+                    setDestModalOpen(false);
+                    setEditingDestination(null);
+                }}
+                onSaved={() => fetchAdminData()}
+            />
+
+            <DestinationDetailsModal
+                destinationId={viewingDestination?.id || null}
+                initialDestination={viewingDestination}
+                onClose={() => setViewingDestination(null)}
+                onUpdated={() => fetchAdminData()}
+            />
+
+            <dialog
+                ref={deleteDialogRef}
+                className="app-dialog app-dialog--sm"
+                aria-labelledby={deleteTitleId}
+                onClose={() => setDeletingDestination(null)}
+            >
+                <div className="app-dialog__header">
+                    <h1 id={deleteTitleId} className="app-dialog__title">Delete Destination?</h1>
+                    <button
+                        type="button"
+                        className="app-dialog__close"
+                        onClick={() => setDeletingDestination(null)}
+                        aria-label="Close confirmation dialog"
+                    >
+                        ✕
+                    </button>
+                </div>
+                <div className="app-dialog__body">
+                    <p style={{ color: '#CBD5E1', lineHeight: 1.6 }}>
+                        Are you sure you want to delete <strong>{deletingDestination?.name}</strong>? This action cannot be undone.
+                    </p>
+                    <div className="app-dialog__footer">
+                        <button
+                            type="button"
+                            className="btn btn-outline"
+                            autoFocus
+                            disabled={isDeleting}
+                            onClick={() => setDeletingDestination(null)}
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="button"
+                            className="btn btn-danger"
+                            disabled={isDeleting}
+                            onClick={handleConfirmDeleteDestination}
+                        >
+                            {isDeleting ? 'Deleting...' : 'Delete'}
+                        </button>
+                    </div>
+                </div>
+            </dialog>
         </div>
     );
 };

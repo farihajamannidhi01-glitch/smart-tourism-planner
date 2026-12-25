@@ -278,5 +278,7 @@ class DatabaseSeeder extends Seeder
             'average_spend'  => 500,
             'opening_hours'  => ['Mon-Sun' => '9:00 AM - 6:00 PM'],
         ]);
+
+        $this->call(MoreDestinationsAndPackagesSeeder::class);
     }
 }

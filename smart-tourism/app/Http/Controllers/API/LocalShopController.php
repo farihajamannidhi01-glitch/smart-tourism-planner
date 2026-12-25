@@ -22,7 +22,7 @@ class LocalShopController extends Controller
             $query->where('name', 'like', "%{$request->q}%");
         }
 
-        return response()->json($query->paginate(15));
+        return response()->json($query->orderByDesc('id')->paginate($request->get('per_page', 15)));
     }
 
     public function show($id)
@@ -53,8 +53,21 @@ class LocalShopController extends Controller
     public function update(Request $request, $id)
     {
         $shop = LocalShop::findOrFail($id);
-        $shop->update($request->all());
-        return response()->json($shop);
+        $validated = $request->validate([
+            'name'           => 'sometimes|string|max:255',
+            'type'           => 'sometimes|in:restaurant,shop,cafe,market,souvenir,pharmacy,other',
+            'destination_id' => 'sometimes|exists:destinations,id',
+            'address'        => 'sometimes|string',
+            'map_link'       => 'nullable|url',
+            'phone'          => 'nullable|string',
+            'email'          => 'nullable|email',
+            'description'    => 'nullable|string',
+            'image'          => 'nullable|string',
+            'average_spend'  => 'nullable|numeric|min:0',
+            'is_active'      => 'boolean',
+        ]);
+        $shop->update($validated);
+        return response()->json($shop->load('destination'));
     }
 
     public function destroy($id)

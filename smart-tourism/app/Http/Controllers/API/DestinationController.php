@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Models\Destination;
+use App\Support\BudgetTiers;
 use Illuminate\Http\Request;
 
 class DestinationController extends Controller
@@ -13,16 +14,38 @@ class DestinationController extends Controller
         $query = Destination::query();
 
         if ($request->filled('q')) {
-            $query->where(function ($q) use ($request) {
-                $q->where('name', 'like', "%{$request->q}%")
-                  ->orWhere('location', 'like', "%{$request->q}%")
-                  ->orWhere('country', 'like', "%{$request->q}%")
-                  ->orWhere('description', 'like', "%{$request->q}%");
+            $term = $request->q;
+            $normalized = str_replace(["'", ' '], '', mb_strtolower($term));
+            $phonetic = str_replace(['o', 'u'], ['a', 'o'], $normalized);
+            $query->where(function ($q) use ($term, $normalized, $phonetic) {
+                $q->where('name', 'like', "%{$term}%")
+                  ->orWhere('location', 'like', "%{$term}%")
+                  ->orWhere('country', 'like', "%{$term}%")
+                  ->orWhere('description', 'like', "%{$term}%");
+                if ($normalized !== '') {
+                    $q->orWhereRaw("REPLACE(REPLACE(LOWER(name), \"'\", ''), ' ', '') LIKE ?", ["%{$normalized}%"])
+                      ->orWhereRaw("REPLACE(REPLACE(LOWER(location), \"'\", ''), ' ', '') LIKE ?", ["%{$normalized}%"])
+                      ->orWhereRaw("REPLACE(REPLACE(REPLACE(LOWER(name), \"'\", ''), ' ', ''), 'o', 'a') LIKE ?", ["%{$phonetic}%"])
+                      ->orWhereRaw("REPLACE(REPLACE(LOWER(name), \"'\", ''), ' ', '') LIKE ?", ['%' . str_replace('o', 'a', $normalized) . '%'])
+                      ->orWhereRaw("REPLACE(REPLACE(LOWER(name), \"'\", ''), ' ', '') LIKE ?", ['%' . str_replace('u', 'a', $normalized) . '%']);
+                }
             });
         }
 
         if ($request->filled('category')) {
             $query->where('category', $request->category);
+        }
+
+        if ($tier = BudgetTiers::range($request->input('price_range'))) {
+            [$tierMin, $tierMax] = $tier;
+            $query->where(function ($q) use ($tierMin, $tierMax) {
+                if ($tierMax !== null) {
+                    $q->where('min_price', '<=', $tierMax)
+                      ->where('max_price', '>=', $tierMin);
+                } else {
+                    $q->where('max_price', '>=', $tierMin);
+                }
+            });
         }
 
         if ($request->filled('min_price')) {
@@ -37,7 +60,13 @@ class DestinationController extends Controller
             $query->where('is_featured', true);
         }
 
-        $destinations = $query->withCount('reviews')->orderByDesc('average_rating')
+        if ($request->boolean('with_details')) {
+            $query->with(['packages', 'hotels', 'transports']);
+        }
+
+        $destinations = $query->withCount(['reviews', 'packages', 'hotels', 'transports', 'trips'])
+            ->orderByDesc('average_rating')
+            ->orderByDesc('id')
             ->paginate($request->get('per_page', 12));
 
         return response()->json($destinations);

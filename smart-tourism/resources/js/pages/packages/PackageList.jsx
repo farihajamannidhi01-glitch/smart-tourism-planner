@@ -4,6 +4,7 @@ import api from '../../api/axios';
 import { toast } from 'react-toastify';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import { BUDGET_TIERS } from '../../constants/filters';
 
 const PackageList = () => {
     const { user } = useAuth();
@@ -15,6 +16,7 @@ const PackageList = () => {
     // Filters State
     const [filters, setFilters] = useState({
         destination_id: '',
+        price_range: '',
         max_price: '',
         difficulty: '',
     });
@@ -22,8 +24,9 @@ const PackageList = () => {
     const fetchPackages = async () => {
         setLoading(true);
         try {
-            const params = {};
+            const params = { per_page: 100 };
             if (filters.destination_id) params.destination_id = filters.destination_id;
+            if (filters.price_range) params.price_range = filters.price_range;
             if (filters.max_price) params.max_price = filters.max_price;
             if (filters.difficulty) params.difficulty = filters.difficulty;
 
@@ -40,7 +43,7 @@ const PackageList = () => {
 
     const fetchDestinations = async () => {
         try {
-            const response = await api.get('/destinations');
+            const response = await api.get('/destinations', { params: { per_page: 100 } });
             const destData = response.data.data || response.data;
             setDestinations(Array.isArray(destData) ? destData : []);
         } catch (error) {
@@ -79,7 +82,7 @@ const PackageList = () => {
 
             {/* Filters Bar */}
             <div className="filters-bar card-glass p-6 mb-10">
-                <div className="grid grid-3 gap-6">
+                <div className="grid grid-4 gap-6">
                     <div className="form-group mb-0">
                         <label>Filter by Destination</label>
                         <select
@@ -96,7 +99,22 @@ const PackageList = () => {
                     </div>
 
                     <div className="form-group mb-0">
-                        <label>Max Price ($)</label>
+                        <label>Budget Tier</label>
+                        <select
+                            name="price_range"
+                            className="form-control"
+                            value={filters.price_range}
+                            onChange={handleFilterChange}
+                        >
+                            <option value="">All Budgets</option>
+                            {BUDGET_TIERS.map(tier => (
+                                <option key={tier.value} value={tier.value}>{tier.label}</option>
+                            ))}
+                        </select>
+                    </div>
+
+                    <div className="form-group mb-0">
+                        <label>Max Price (BDT)</label>
                         <input
                             type="number"
                             name="max_price"
@@ -147,7 +165,7 @@ const PackageList = () => {
                                     alt={pkg.name}
                                     className="card-image"
                                 />
-                                <span className="card-badge bg-gold">${pkg.price}</span>
+                                <span className="card-badge bg-gold">৳{Number(pkg.price).toLocaleString()}</span>
                             </div>
                             <div className="card-body">
                                 <h3 className="card-title mb-2 text-teal">{pkg.name}</h3>

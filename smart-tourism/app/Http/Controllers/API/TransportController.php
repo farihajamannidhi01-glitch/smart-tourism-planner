@@ -17,7 +17,7 @@ class TransportController extends Controller
         if ($request->filled('type')) {
             $query->where('type', $request->type);
         }
-        return response()->json($query->paginate(12));
+        return response()->json($query->orderByDesc('id')->paginate($request->get('per_page', 12)));
     }
 
     public function show($id)
@@ -43,8 +43,19 @@ class TransportController extends Controller
     public function update(Request $request, $id)
     {
         $transport = Transport::findOrFail($id);
-        $transport->update($request->all());
-        return response()->json($transport);
+        $validated = $request->validate([
+            'provider_name'  => 'sometimes|string|max:255',
+            'type'           => 'sometimes|in:flight,bus,train,car,ferry,other',
+            'destination_id' => 'sometimes|exists:destinations,id',
+            'from_location'  => 'sometimes|string|max:255',
+            'price'          => 'sometimes|numeric|min:0',
+            'duration_hours' => 'nullable|integer|min:1',
+            'schedule'       => 'nullable|array',
+            'contact'        => 'nullable|string',
+            'is_active'      => 'boolean',
+        ]);
+        $transport->update($validated);
+        return response()->json($transport->load('destination'));
     }
 
     public function destroy($id)

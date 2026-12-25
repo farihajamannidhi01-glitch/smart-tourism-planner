@@ -20,7 +20,7 @@ class HotelController extends Controller
         if ($request->filled('star_rating')) {
             $query->where('star_rating', $request->star_rating);
         }
-        return response()->json($query->paginate(12));
+        return response()->json($query->orderByDesc('id')->paginate($request->get('per_page', 12)));
     }
 
     public function show($id)
@@ -48,8 +48,21 @@ class HotelController extends Controller
     public function update(Request $request, $id)
     {
         $hotel = Hotel::findOrFail($id);
-        $hotel->update($request->all());
-        return response()->json($hotel);
+        $validated = $request->validate([
+            'name'            => 'sometimes|string|max:255',
+            'destination_id'  => 'sometimes|exists:destinations,id',
+            'address'         => 'sometimes|string',
+            'price_per_night' => 'sometimes|numeric|min:0',
+            'star_rating'     => 'sometimes|in:1,2,3,4,5',
+            'amenities'       => 'nullable|array',
+            'image'           => 'nullable|string',
+            'phone'           => 'nullable|string',
+            'email'           => 'nullable|email',
+            'website'         => 'nullable|url',
+            'is_active'       => 'boolean',
+        ]);
+        $hotel->update($validated);
+        return response()->json($hotel->load('destination'));
     }
 
     public function destroy($id)
